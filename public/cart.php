@@ -9,7 +9,9 @@ if (isPost()) {
     $item = product($id);
     $action = input($_POST, 'action');
     $quantity = integer(input($_POST, 'quantity'), 0);
-    if ($action === 'remove') {
+    if ($action === 'gift') {
+        $_SESSION['gift_wrap'] = input($_POST, 'gift_wrap') === '1';
+    } elseif ($action === 'remove') {
         unset($_SESSION['cart'][$id]);
     } elseif (
         !$item ||
@@ -32,6 +34,9 @@ if (isPost()) {
     }
 }
 $rows = cartRows($_SESSION['cart']);
+if (!$rows) {
+    unset($_SESSION['gift_wrap']);
+}
 pageStart('カート');
 ?>
 <h1>カート</h1><?php if ($error): ?>
@@ -40,7 +45,7 @@ pageStart('カート');
 <?php if (!$rows): ?><p>カートは空です。</p>
 <a href="/">商品を探す</a>
 <?php else: $subtotal = 0; foreach ($rows as $row):
-    $unit = intdiv((int)$row['base_price'] * ($row['tax_class'] === '食品' ? 108 : 110), 100);
+    $unit = unitPrice((int)$row['base_price'], $row['tax_class']);
     $subtotal += $unit * $row['quantity']; ?>
 <article class="cartrow">
     <div class="photo thumb <?= h($row['photo']) ?>"></div>
@@ -57,7 +62,7 @@ pageStart('カート');
         <button name="action" value="remove" class="link" formnovalidate>削除</button>
     </form>
 </article>
-<?php endforeach; $shipping = shippingFee($subtotal); ?>
+<?php endforeach; $shipping = shippingFee($subtotal); $giftFee = giftWrappingFee(!empty($_SESSION['gift_wrap'])); ?>
 <section class="summary">
     <p>商品合計 <b><?= yen($subtotal) ?></b></p>
     <?php if ($shipping > 0): ?>
@@ -66,7 +71,15 @@ pageStart('カート');
     <p>送料無料です。</p>
     <?php endif; ?>
     <p>送料 <b><?= yen($shipping) ?></b></p>
-    <p>お支払い合計 <strong><?= yen($subtotal + $shipping) ?></strong></p>
+    <form method="post" class="form"><?= csrfField() ?>
+        <input type="hidden" name="action" value="gift">
+        <input type="hidden" name="gift_wrap" value="0">
+        <label><input type="checkbox" name="gift_wrap" value="1" <?= !empty($_SESSION['gift_wrap']) ? 'checked' : '' ?>>
+            お歳暮用のし付きギフト包装（税込330円）</label>
+        <button class="secondary">包装設定を更新</button>
+    </form>
+    <p>ギフト包装料 <b><?= yen($giftFee) ?></b></p>
+    <p>お支払い合計 <strong><?= yen($subtotal + $shipping + $giftFee) ?></strong></p>
     <a class="button" href="/checkout.php">注文手続きへ</a>
 </section>
 <?php endif; pageEnd(); ?>

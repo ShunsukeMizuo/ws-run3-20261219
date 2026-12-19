@@ -6,6 +6,17 @@ require __DIR__ . '/../src/payment.php';
 require __DIR__ . '/../database/review-orders.php';
 date_default_timezone_set('Asia/Tokyo');
 $pdo = db();
+$ordersTableExists = (bool) query(
+    "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'orders'",
+)->fetchColumn();
+if ($ordersTableExists) {
+    $giftFeeColumnExists = (bool) query(
+        "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'gift_fee'",
+    )->fetchColumn();
+    if (!$giftFeeColumnExists) {
+        $pdo->exec('ALTER TABLE orders ADD gift_fee INT UNSIGNED NOT NULL DEFAULT 0');
+    }
+}
 if (
     in_array('--if-empty', $argv, true) &&
     query(

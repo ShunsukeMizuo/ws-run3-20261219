@@ -23,6 +23,10 @@ $subtotal = 0;
 foreach ($rows as $row) {
     $subtotal += $row['unit'] * $row['quantity'];
 }
+$couponCode = input($_SESSION, 'coupon_code');
+$discount = couponDiscount($rows, $couponCode);
+$discountedSubtotal = $subtotal - $discount;
+$shipping = shippingFee($discountedSubtotal);
 $giftFee = giftWrappingFee(!empty($_SESSION['gift_wrap']));
 $address = input($_POST, 'address');
 $date = input($_POST, 'delivery_date');
@@ -31,7 +35,11 @@ $tomorrow = (new DateTimeImmutable('tomorrow'))->format('Y-m-d');
 $error = '';
 if ($post) {
     $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-    if (empty($_SESSION['checkout']) || !hash_equals($_SESSION['checkout']['key'], $key)) {
+    if (
+        empty($_SESSION['checkout']) ||
+        !hash_equals($_SESSION['checkout']['key'], $key) ||
+        !hash_equals($_SESSION['checkout']['coupon_code'] ?? '', $couponCode)
+    ) {
         $error = 'カートの内容を確認して、もう一度注文してください。';
     } elseif ($address === '' || mb_strlen($address) > 200 || mb_strlen($note) > 500) {
         $error = 'お届け先は200文字以内、配送メモは500文字以内で入力してください。';
@@ -48,15 +56,20 @@ if ($post) {
                 $date,
                 $note,
                 !empty($_SESSION['gift_wrap']),
+                $couponCode,
             );
-            unset($_SESSION['cart'], $_SESSION['checkout'], $_SESSION['gift_wrap']);
+            unset($_SESSION['cart'], $_SESSION['checkout'], $_SESSION['gift_wrap'], $_SESSION['coupon_code']);
             redirect('/order.php?id=' . $id);
         } catch (DomainException $e) {
             $error = $e->getMessage();
         }
     }
 }
-$_SESSION['checkout'] = ['key' => bin2hex(random_bytes(16)), 'quote' => cartSignature($rows)];
+$_SESSION['checkout'] = [
+    'key' => bin2hex(random_bytes(16)),
+    'quote' => cartSignature($rows),
+    'coupon_code' => $couponCode,
+];
 pageStart('注文手続き');
 ?>
 <a class="back" href="/cart.php">← カート</a>
@@ -82,9 +95,13 @@ pageStart('注文手続き');
         <h2>注文内容</h2><?php foreach ($rows as $row): ?><p><?= h($row['name']) ?> × <?= $row['quantity'] ?>
             <b><?= yen($row['unit'] * $row['quantity']) ?></b></p>
         <?php endforeach; ?>
-        <p>送料 <b><?= yen(shippingFee($subtotal)) ?></b></p>
+        <p>商品合計 <b><?= yen($subtotal) ?></b></p>
+        <?php if ($couponCode !== ''): ?>
+        <p>SANUKI10値引き <b>-<?= yen($discount) ?></b></p>
+        <?php endif; ?>
+        <p>送料 <b><?= yen($shipping) ?></b></p>
         <p>ギフト包装料 <b><?= yen($giftFee) ?></b></p>
-        <p>お支払い合計 <strong><?= yen($subtotal + shippingFee($subtotal) + $giftFee) ?></strong></p>
+        <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $giftFee) ?></strong></p>
     </section>
 </div>
 <?php pageEnd(); ?>

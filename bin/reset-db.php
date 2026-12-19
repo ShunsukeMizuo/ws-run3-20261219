@@ -13,6 +13,7 @@ if ($ordersTableExists) {
     foreach ([
         'gift_fee' => 'INT UNSIGNED NOT NULL DEFAULT 0',
         'coupon_discount' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0',
+        'cool_fee' => 'INT UNSIGNED NOT NULL DEFAULT 0',
     ] as $column => $definition) {
         $columnExists = (bool) query(
             'SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',

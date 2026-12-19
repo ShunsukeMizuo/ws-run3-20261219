@@ -42,7 +42,8 @@ pageStart('注文・発送管理');
             <?php if ((int) $row['coupon_discount'] > 0): ?>
                 ・クーポン値引き -<?= yen((int) $row['coupon_discount']) ?>
             <?php endif; ?>
-            ・お支払い <?= yen((int) ($row['subtotal'] - $row['coupon_discount'] + $row['shipping'] + $row['gift_fee'])) ?>
+            ・クール便料 <?= yen((int) $row['cool_fee']) ?>
+            ・お支払い <?= yen((int) ($row['subtotal'] - $row['coupon_discount'] + $row['shipping'] + $row['cool_fee'] + $row['gift_fee'])) ?>
            　<?= h($row['ordered_at']) ?></p>
     </div>
     <form class="inline" method="post"><?= csrfField() ?>

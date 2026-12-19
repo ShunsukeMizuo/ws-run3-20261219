@@ -27,6 +27,7 @@ $couponCode = input($_SESSION, 'coupon_code');
 $discount = couponDiscount($rows, $couponCode);
 $discountedSubtotal = $subtotal - $discount;
 $shipping = shippingFee($discountedSubtotal);
+$coolFee = coolDeliveryFee($rows);
 $giftFee = giftWrappingFee(!empty($_SESSION['gift_wrap']));
 $address = input($_POST, 'address');
 $date = input($_POST, 'delivery_date');
@@ -100,8 +101,9 @@ pageStart('注文手続き');
         <p>SANUKI10値引き <b>-<?= yen($discount) ?></b></p>
         <?php endif; ?>
         <p>送料 <b><?= yen($shipping) ?></b></p>
+        <p>クール便料金 <b><?= yen($coolFee) ?></b></p>
         <p>ギフト包装料 <b><?= yen($giftFee) ?></b></p>
-        <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $giftFee) ?></strong></p>
+        <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $coolFee + $giftFee) ?></strong></p>
     </section>
 </div>
 <?php pageEnd(); ?>

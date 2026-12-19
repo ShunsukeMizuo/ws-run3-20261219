@@ -16,6 +16,7 @@
         <p>クーポン値引き <b>-<?= yen($confirmation['coupon_discount']) ?></b></p>
     <?php endif; ?>
     <p>送料 <b><?= yen((int) $order['shipping']) ?></b></p>
+    <p>クール便料金 <b><?= yen((int) ($order['cool_fee'] ?? 0)) ?></b></p>
     <p>ギフト包装料 <b><?= yen((int) ($order['gift_fee'] ?? 0)) ?></b></p>
     <p>お支払い合計 <strong><?= yen($confirmation['total']) ?></strong></p>
 </section>

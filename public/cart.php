@@ -79,6 +79,7 @@ pageStart('カート');
 $discount = couponDiscount($rows, $couponCode);
 $discountedSubtotal = $subtotal - $discount;
 $shipping = shippingFee($discountedSubtotal);
+$coolFee = coolDeliveryFee($rows);
 $giftFee = giftWrappingFee(!empty($_SESSION['gift_wrap']));
 ?>
 <section class="summary">
@@ -100,6 +101,7 @@ $giftFee = giftWrappingFee(!empty($_SESSION['gift_wrap']));
     <p>送料無料です。</p>
     <?php endif; ?>
     <p>送料 <b><?= yen($shipping) ?></b></p>
+    <p>クール便料金 <b><?= yen($coolFee) ?></b></p>
     <form method="post" class="form"><?= csrfField() ?>
         <input type="hidden" name="action" value="gift">
         <input type="hidden" name="gift_wrap" value="0">
@@ -108,7 +110,7 @@ $giftFee = giftWrappingFee(!empty($_SESSION['gift_wrap']));
         <button class="secondary">包装設定を更新</button>
     </form>
     <p>ギフト包装料 <b><?= yen($giftFee) ?></b></p>
-    <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $giftFee) ?></strong></p>
+    <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $coolFee + $giftFee) ?></strong></p>
     <a class="button" href="/checkout.php">注文手続きへ</a>
 </section>
 <?php endif; pageEnd(); ?>

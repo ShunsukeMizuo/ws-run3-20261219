@@ -17,6 +17,20 @@ function giftWrappingFee(bool $giftWrap): int
 }
 
 /**
+ * @param list<array{chilled:int|string|bool}> $rows
+ */
+function coolDeliveryFee(array $rows): int
+{
+    foreach ($rows as $row) {
+        if (!empty($row['chilled'])) {
+            return 330;
+        }
+    }
+
+    return 0;
+}
+
+/**
  * @param list<array{unit:int,quantity:int,tax_class:string}> $rows
  */
 function couponDiscount(array $rows, string $couponCode): int

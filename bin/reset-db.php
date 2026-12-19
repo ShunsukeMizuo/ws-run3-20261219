@@ -24,6 +24,10 @@ if (
     )->fetchColumn() &&
     query('SELECT COUNT(*) FROM members WHERE is_staff = 1')->fetchColumn()
 ) {
+    query(
+        'UPDATE products SET tax_class = ? WHERE name = ? AND category = ?',
+        ['お酒', '香川の地酒（720ml）', '地酒'],
+    );
     exit("初期データを確認しました。\n");
 }
 $passfile = storageDir() . '/staff-password';

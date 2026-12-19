@@ -4,6 +4,7 @@ require __DIR__ . '/../src/web.php';
 require __DIR__ . '/../src/orders.php';
 $_SESSION['cart'] ??= [];
 $error = '';
+$couponInput = input($_SESSION, 'coupon_code');
 if (isPost()) {
     $id = integer(input($_POST, 'id')) ?? 0;
     $item = product($id);
@@ -11,6 +12,15 @@ if (isPost()) {
     $quantity = integer(input($_POST, 'quantity'), 0);
     if ($action === 'gift') {
         $_SESSION['gift_wrap'] = input($_POST, 'gift_wrap') === '1';
+    } elseif ($action === 'coupon') {
+        $couponInput = strtoupper(input($_POST, 'coupon_code'));
+        if ($couponInput === '') {
+            unset($_SESSION['coupon_code']);
+        } elseif ($couponInput !== 'SANUKI10') {
+            $error = 'クーポンコードを確認してください。';
+        } else {
+            $_SESSION['coupon_code'] = $couponInput;
+        }
     } elseif ($action === 'remove') {
         unset($_SESSION['cart'][$id]);
     } elseif (
@@ -37,8 +47,9 @@ if (isPost()) {
 }
 $rows = cartRows($_SESSION['cart']);
 if (!$rows) {
-    unset($_SESSION['gift_wrap']);
+    unset($_SESSION['gift_wrap'], $_SESSION['coupon_code']);
 }
+$couponCode = input($_SESSION, 'coupon_code');
 pageStart('カート');
 ?>
 <h1>カート</h1><?php if ($error): ?>
@@ -64,11 +75,27 @@ pageStart('カート');
         <button name="action" value="remove" class="link" formnovalidate>削除</button>
     </form>
 </article>
-<?php endforeach; $shipping = shippingFee($subtotal); $giftFee = giftWrappingFee(!empty($_SESSION['gift_wrap'])); ?>
+<?php endforeach;
+$discount = couponDiscount($rows, $couponCode);
+$discountedSubtotal = $subtotal - $discount;
+$shipping = shippingFee($discountedSubtotal);
+$giftFee = giftWrappingFee(!empty($_SESSION['gift_wrap']));
+?>
 <section class="summary">
     <p>商品合計 <b><?= yen($subtotal) ?></b></p>
+    <form method="post" class="form"><?= csrfField() ?>
+        <input type="hidden" name="action" value="coupon">
+        <label>クーポンコード
+            <input name="coupon_code" value="<?= h($couponInput) ?>" maxlength="32" autocomplete="off">
+        </label>
+        <button class="secondary">クーポンを適用</button>
+    </form>
+    <?php if ($couponCode !== ''): ?>
+    <p>SANUKI10値引き <b>-<?= yen($discount) ?></b></p>
+    <?php endif; ?>
+    <p>クーポン適用後の商品合計 <b><?= yen($discountedSubtotal) ?></b></p>
     <?php if ($shipping > 0): ?>
-    <p>あと<b><?= yen(5000 - $subtotal) ?></b>で送料無料です。</p>
+    <p>割引後の商品合計があと<b><?= yen(5000 - $discountedSubtotal) ?></b>で送料無料です。</p>
     <?php else: ?>
     <p>送料無料です。</p>
     <?php endif; ?>
@@ -81,7 +108,7 @@ pageStart('カート');
         <button class="secondary">包装設定を更新</button>
     </form>
     <p>ギフト包装料 <b><?= yen($giftFee) ?></b></p>
-    <p>お支払い合計 <strong><?= yen($subtotal + $shipping + $giftFee) ?></strong></p>
+    <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $giftFee) ?></strong></p>
     <a class="button" href="/checkout.php">注文手続きへ</a>
 </section>
 <?php endif; pageEnd(); ?>

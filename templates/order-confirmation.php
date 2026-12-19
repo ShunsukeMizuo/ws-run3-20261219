@@ -11,6 +11,10 @@
         <p><?= h($item['name']) ?> × <?= h($item['quantity']) ?>
             <b><?= yen($item['unit_price'] * $item['quantity']) ?></b></p>
     <?php endforeach; ?>
+    <p>商品合計 <b><?= yen((int) $order['subtotal']) ?></b></p>
+    <?php if ($confirmation['coupon_discount'] > 0): ?>
+        <p>クーポン値引き <b>-<?= yen($confirmation['coupon_discount']) ?></b></p>
+    <?php endif; ?>
     <p>送料 <b><?= yen((int) $order['shipping']) ?></b></p>
     <p>ギフト包装料 <b><?= yen((int) ($order['gift_fee'] ?? 0)) ?></b></p>
     <p>お支払い合計 <strong><?= yen($confirmation['total']) ?></strong></p>
